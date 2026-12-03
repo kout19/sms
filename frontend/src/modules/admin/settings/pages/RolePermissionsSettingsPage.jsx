@@ -21,6 +21,8 @@ export default function RolePermissionsSettingsPage() {
 
   if (isLoading)
     return <p className="text-sm text-gray-400">Loading roles...</p>;
+  if (!roles.length)
+    return <p className="text-sm text-gray-400">No roles found.</p>;
 
   return (
     <div className="space-y-6 bg-gray-50 p-6">

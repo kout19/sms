@@ -68,7 +68,17 @@ enum AnnouncementAuditAction {
 model School {
   id                        String                     @id @default(uuid()) @db.Uuid
   name                      String
+  code                      String?
   slug                      String?                    @unique
+  email                     String?
+  phone                     String?
+  website                   String?
+  logoUrl                   String?
+  address                   String?
+  city                      String?
+  region                    String?
+  country                   String?
+  preferences               Json?                      @default("{}")
   isActive                  Boolean                    @default(true)
   createdAt                 DateTime                   @default(now())
   updatedAt                 DateTime                   @updatedAt
@@ -112,8 +122,10 @@ model School {
   announcements            Announcement[]
   announcementRecipients   AnnouncementRecipient[]
   announcementAuditEvents  AnnouncementAuditEvent[]
+  roles                     Role[]
 
   @@index([isActive])
+  @@unique([code])
   @@map("schools")
 }
 
@@ -124,7 +136,7 @@ model User {
   lastName            String
   email               String          @unique
   passwordHash        String
-  role                UserRole
+  role                String
   phone               String?
   isActive            Boolean         @default(true)
   isEmailVerified     Boolean         @default(false)
@@ -173,6 +185,50 @@ model User {
   @@index([lastName(ops: raw("gin_trgm_ops"))], map: "users_last_name_trgm_idx", type: Gin)
   @@index([email(ops: raw("gin_trgm_ops"))], map: "users_email_trgm_idx", type: Gin)
   @@map("users")
+}
+
+model Permission {
+  id          String           @id @default(uuid()) @db.Uuid
+  key         String           @unique
+  module      String
+  action      String
+  name        String
+  description String?
+  roleLinks   RolePermission[]
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@index([module])
+  @@map("permissions")
+}
+
+model Role {
+  id          String           @id @default(uuid()) @db.Uuid
+  schoolId    String?          @db.Uuid
+  school      School?          @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  key         String
+  name        String
+  description String?
+  isSystem    Boolean          @default(false)
+  isActive    Boolean          @default(true)
+  permissions RolePermission[]
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@unique([schoolId, key])
+  @@index([schoolId])
+  @@map("roles")
+}
+
+model RolePermission {
+  roleId       String     @db.Uuid
+  permissionId String     @db.Uuid
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+  createdAt    DateTime   @default(now())
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
 }
 
 model TeacherProfile {

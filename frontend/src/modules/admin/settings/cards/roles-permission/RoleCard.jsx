@@ -19,9 +19,11 @@ export default function RoleCard({ role, isActive, onSelect, onEdit, onDelete })
           <Shield className="w-4 h-4 text-gray-400" />
         </div>
         <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
-          <button onClick={() => onEdit(role)} className="p-1 rounded hover:bg-gray-100 text-gray-400">
-            <Pencil className="w-3.5 h-3.5" />
-          </button>
+          {!role.isSystem && (
+            <button onClick={() => onEdit(role)} className="p-1 rounded hover:bg-gray-100 text-gray-400">
+              <Pencil className="w-3.5 h-3.5" />
+            </button>
+          )}
           {!role.isSystem && (
             <button onClick={() => onDelete(role)} className="p-1 rounded hover:bg-rose-50 text-gray-400 hover:text-rose-500">
               <Trash2 className="w-3.5 h-3.5" />

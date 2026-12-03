@@ -42,11 +42,12 @@ export default function SecuritySettingsSection({ data, onChange }) {
       </SettingRow>
       <SettingRow
         label="Two-Factor Authentication"
-        description="Require 2FA for all administrator accounts"
+        description="Not available until 2FA infrastructure is configured"
       >
         <Toggle
-          checked={data.twoFactorAuth}
-          onChange={(v) => set("twoFactorAuth", v)}
+          checked={false}
+          onChange={() => {}}
+          disabled
         />
       </SettingRow>
       <SettingRow

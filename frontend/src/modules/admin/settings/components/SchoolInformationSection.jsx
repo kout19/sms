@@ -31,8 +31,9 @@ export default function SchoolInformationSection({ data, onChange }) {
           </p>
           <div className="flex items-center gap-2">
             <button
+              disabled
               onClick={() => fileInputRef.current?.click()}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 text-sm text-gray-600 hover:bg-gray-50"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 text-sm text-gray-400 cursor-not-allowed"
             >
               <Upload className="w-3.5 h-3.5" />
               Upload

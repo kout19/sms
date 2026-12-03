@@ -1,0 +1,55 @@
+exports.SYSTEM_ROLE_KEYS = new Set([
+  "super_admin",
+  "admin",
+  "teacher",
+  "parent",
+  "student",
+  "department_head",
+  "accountant",
+]);
+
+exports.MATRIX_MODULES = [
+  "dashboard", "students", "teachers", "parents", "classes", "subjects",
+  "attendance", "assignments", "grades", "exams", "schedule",
+  "announcements", "messages", "finance", "reports", "documents",
+  "settings", "userManagement",
+];
+exports.MATRIX_ACTIONS = [
+  "view", "create", "edit", "delete", "approve", "export", "publish",
+  "send", "generate", "upload", "download", "suspend", "changeRole",
+];
+
+exports.PERMISSION_CATALOG = [
+  ["dashboard", "view", "VIEW_DASHBOARD"],
+  ["students", "view", "VIEW_STUDENTS"],
+  ["students", "manage", "MANAGE_STUDENTS"],
+  ["teachers", "view", "MANAGE_TEACHERS"],
+  ["teachers", "manage", "MANAGE_TEACHERS"],
+  ["parents", "view", "VIEW_PARENTS"],
+  ["parents", "manage", "MANAGE_PARENTS"],
+  ["classes", "view", "VIEW_CLASSES"],
+  ["classes", "manage", "MANAGE_CLASSES"],
+  ["subjects", "view", "VIEW_SUBJECTS"],
+  ["subjects", "manage", "MANAGE_SUBJECTS"],
+  ["attendance", "view", "VIEW_ATTENDANCE"],
+  ["attendance", "manage", "MARK_ATTENDANCE"],
+  ["assignments", "view", "VIEW_ASSIGNMENTS"],
+  ["assignments", "manage", "MANAGE_ASSIGNMENTS"],
+  ["grades", "view", "VIEW_GRADES"],
+  ["grades", "manage", "MANAGE_GRADES"],
+  ["exams", "view", "VIEW_EXAMS"],
+  ["exams", "manage", "MANAGE_EXAMS"],
+  ["schedule", "view", "VIEW_SCHEDULE"],
+  ["announcements", "view", "VIEW_ANNOUNCEMENTS"],
+  ["announcements", "manage", "MANAGE_ANNOUNCEMENTS"],
+  ["messages", "view", "VIEW_MESSAGES"],
+  ["messages", "manage", "MANAGE_MESSAGES"],
+  ["finance", "view", "VIEW_FEES"],
+  ["finance", "manage", "MANAGE_INVOICES"],
+  ["reports", "view", "VIEW_REPORTS"],
+  ["reports", "manage", "MANAGE_REPORTS"],
+  ["settings", "view", "MANAGE_SCHOOL_SETTINGS"],
+  ["settings", "manage", "MANAGE_SCHOOL_SETTINGS"],
+  ["userManagement", "view", "VIEW_USERS"],
+  ["userManagement", "manage", "MANAGE_USERS"],
+];

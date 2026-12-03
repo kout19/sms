@@ -81,7 +81,7 @@ export default function PermissionMatrix({ role }) {
         </div>
         <button
           onClick={handleSave}
-          disabled={!isDirty || updatePermissions.isPending}
+          disabled={role.isSystem || !isDirty || updatePermissions.isPending}
           className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium disabled:opacity-40"
         >
           <Save className="w-3.5 h-3.5" />

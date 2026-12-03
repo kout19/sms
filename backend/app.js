@@ -21,6 +21,7 @@ const reportsRoutes = require("./modules/reports/reports.routes");
 const messageRoutes = require("./modules/messages/message.routes");
 const announcementAdminRoutes = require("./modules/announcements/announcement.admin.routes");
 const announcementRecipientRoutes = require("./modules/announcements/announcement.recipient.routes");
+const settingsRoutes = require("./modules/settings/settings.routes");
 
 const app = express();
 
@@ -69,6 +70,7 @@ app.use("/api/v1/admin/sections", sectionRoutes);
 app.use("/api/v1/admin/exams", examRoutes);
 app.use("/api/v1/admin/attendance", attendanceRoutes);
 app.use("/api/v1/admin", reportsRoutes);
+app.use("/api/v1/settings", settingsRoutes);
 
 // ---- Messages ----
 app.use("/api/v1/messages", messageRoutes);
