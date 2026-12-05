@@ -2,6 +2,7 @@ const service = require("./roles-permissions.service");
 const { sendSuccess } = require("../../../utils/response");
 
 const requireSchoolId = (req) => req.tenant?.schoolId;
+const isPlatformAdmin = (req) => req.tenant?.isPlatformAdmin === true;
 
 exports.listRoles = async (req, res, next) => {
   try {
@@ -12,7 +13,7 @@ exports.listRoles = async (req, res, next) => {
 
 exports.getRole = async (req, res, next) => {
   try {
-    const data = await service.getRole(requireSchoolId(req), req.params.roleId);
+    const data = await service.getRole(requireSchoolId(req), req.params.roleId, isPlatformAdmin(req));
     sendSuccess(res, "Role retrieved", data);
   } catch (error) { next(error); }
 };
@@ -26,14 +27,14 @@ exports.createRole = async (req, res, next) => {
 
 exports.updateRole = async (req, res, next) => {
   try {
-    const data = await service.updateRole(requireSchoolId(req), req.params.roleId, req.body);
+    const data = await service.updateRole(requireSchoolId(req), req.params.roleId, req.body, isPlatformAdmin(req));
     sendSuccess(res, "Role updated", data);
   } catch (error) { next(error); }
 };
 
 exports.deleteRole = async (req, res, next) => {
   try {
-    const data = await service.deleteRole(requireSchoolId(req), req.params.roleId);
+    const data = await service.deleteRole(requireSchoolId(req), req.params.roleId, isPlatformAdmin(req));
     sendSuccess(res, "Role deleted", data);
   } catch (error) { next(error); }
 };
@@ -47,7 +48,7 @@ exports.listPermissions = async (req, res, next) => {
 
 exports.updatePermissions = async (req, res, next) => {
   try {
-    const data = await service.updatePermissions(requireSchoolId(req), req.params.roleId, req.body);
+    const data = await service.updatePermissions(requireSchoolId(req), req.params.roleId, req.body, isPlatformAdmin(req));
     sendSuccess(res, "Role permissions updated", data);
   } catch (error) { next(error); }
 };

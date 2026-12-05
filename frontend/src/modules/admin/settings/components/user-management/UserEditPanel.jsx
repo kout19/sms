@@ -1,39 +1,60 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { User as UserIcon } from "lucide-react";
 import SlideOver from "@shared/components/SlideOver";
-import { ROLE_BADGE_STYLES } from "@shared/constants/roles";
 import {
-  ASSIGNABLE_ROLES,
-  DEPARTMENT_OPTIONS,
   ACCOUNT_STATUS_STYLES,
 } from "../../utils/user-management/userManagementConstants";
-import { useUser, useUpdateUser } from "../../hooks/user-management/useUserManagement";
+import { useUser, useUpdateUser, useAssignableRoles } from "../../hooks/user-management/useUserManagement";
 
 export default function UserEditPanel({ userId, isOpen, onClose }) {
   const { data: user } = useUser(userId);
+  const { data: roles = [] } = useAssignableRoles();
   const updateUser = useUpdateUser();
   const [formData, setFormData] = useState(null);
-
+  const selectedRole = user ? roles.find((role) => role.key === user.role) : null;
   useEffect(() => {
-    if (user)
-      setFormData({
-        firstName: user.firstName,
-        lastName: user.lastName,
-        email: user.email,
-        phone: user.phone,
-        username: user.username,
-        role: user.role,
-        department: user.department,
-        status: user.status,
-      });
-  }, [user]);
+    if (!user) {
+      setFormData(null);
+      return;
+    }
+    setFormData({
+      firstName: user.firstName,
+      lastName: user.lastName,
+      email: user.email,
+      phone: user.phone || "",
+      roleId: roles.find((role) => role.key === user.role)?.id || "",
+      status: user.status,
+    });
+  }, [userId, user, roles]);
+  const displayedForm = formData || (user ? {
+    firstName: user.firstName,
+    lastName: user.lastName,
+    email: user.email,
+    phone: user.phone,
+    roleId: selectedRole?.id || "",
+    status: user.status,
+  } : null);
 
-  if (!formData) return null;
-  const set = (field, value) => setFormData({ ...formData, [field]: value });
+  if (!displayedForm) return null;
+  const set = (field, value) => setFormData({ ...displayedForm, [field]: value });
 
   const handleSave = async () => {
-    await updateUser.mutateAsync({ id: userId, payload: formData });
-    onClose();
+    try {
+      await updateUser.mutateAsync({
+        id: userId,
+        payload: {
+          firstName: displayedForm.firstName,
+          lastName: displayedForm.lastName,
+          email: displayedForm.email,
+          phone: displayedForm.phone,
+          roleId: displayedForm.roleId,
+          status: displayedForm.status,
+        },
+      });
+      onClose();
+    } catch (error) {
+      window.alert(error?.response?.data?.message || error.message || "Failed to update user");
+    }
   };
 
   return (
@@ -75,13 +96,13 @@ export default function UserEditPanel({ userId, isOpen, onClose }) {
           <Field
             label="First Name"
             required
-            value={formData.firstName}
+            value={displayedForm.firstName}
             onChange={(v) => set("firstName", v)}
           />
           <Field
             label="Last Name"
             required
-            value={formData.lastName}
+            value={displayedForm.lastName}
             onChange={(v) => set("lastName", v)}
           />
         </div>
@@ -89,13 +110,13 @@ export default function UserEditPanel({ userId, isOpen, onClose }) {
           label="Email"
           required
           type="email"
-          value={formData.email}
+          value={displayedForm.email}
           onChange={(v) => set("email", v)}
         />
         <div className="mt-4">
           <Field
             label="Phone"
-            value={formData.phone}
+            value={displayedForm.phone}
             onChange={(v) => set("phone", v)}
           />
         </div>
@@ -103,41 +124,18 @@ export default function UserEditPanel({ userId, isOpen, onClose }) {
 
       <div>
         <h3 className="font-semibold text-gray-900 mb-4">Account</h3>
-        <Field
-          label="Username"
-          required
-          value={formData.username}
-          onChange={(v) => set("username", v)}
-        />
         <div className="mt-4">
           <label className="text-sm text-gray-700 block mb-1.5">
             Role <span className="text-rose-500">*</span>
           </label>
           <select
-            value={formData.role}
-            onChange={(e) => set("role", e.target.value)}
+            value={displayedForm.roleId}
+            onChange={(e) => set("roleId", e.target.value)}
             className="w-full px-3 py-2 rounded-lg border border-gray-200 text-sm bg-white"
           >
-            {ASSIGNABLE_ROLES.map((r) => (
-              <option key={r} value={r}>
-                {ROLE_BADGE_STYLES[r]?.label || r}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="mt-4">
-          <label className="text-sm text-gray-700 block mb-1.5">
-            Department
-          </label>
-          <select
-            value={formData.department || ""}
-            onChange={(e) => set("department", e.target.value)}
-            className="w-full px-3 py-2 rounded-lg border border-gray-200 text-sm bg-white"
-          >
-            <option value="">—</option>
-            {DEPARTMENT_OPTIONS.map((d) => (
-              <option key={d} value={d}>
-                {d}
+            {roles.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.name}
               </option>
             ))}
           </select>
@@ -145,7 +143,7 @@ export default function UserEditPanel({ userId, isOpen, onClose }) {
         <div className="mt-4">
           <label className="text-sm text-gray-700 block mb-1.5">Status</label>
           <select
-            value={formData.status}
+            value={displayedForm.status}
             onChange={(e) => set("status", e.target.value)}
             className="w-full px-3 py-2 rounded-lg border border-gray-200 text-sm bg-white"
           >

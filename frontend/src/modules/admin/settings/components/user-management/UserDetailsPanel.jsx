@@ -21,7 +21,7 @@ export default function UserDetailsPanel({ userId, isOpen, onClose, onEdit }) {
     bg: "bg-gray-100",
     text: "text-gray-600",
   };
-  const statusStyle = ACCOUNT_STATUS_STYLES[user.status];
+  const statusStyle = ACCOUNT_STATUS_STYLES[user.status] || ACCOUNT_STATUS_STYLES.inactive;
 
   return (
     <SlideOver
@@ -36,10 +36,15 @@ export default function UserDetailsPanel({ userId, isOpen, onClose, onEdit }) {
               className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-amber-50 text-amber-700 text-sm font-medium hover:bg-amber-100"
             >
               <Ban className="w-3.5 h-3.5" />
-              {user.status === "suspended" ? "Reactivate" : "Suspend"}
+              {user.isActive ? "Suspend" : "Reactivate"}
             </button>
             <button
-              onClick={() => resetPassword.mutate(user.id)}
+              onClick={() =>
+                resetPassword.mutate(user.id, {
+                  onSuccess: (result) =>
+                    window.alert(`Temporary password: ${result.temporaryPassword}`),
+                })
+              }
               className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-gray-200 text-sm text-gray-600 hover:bg-gray-50"
             >
               <KeyRound className="w-3.5 h-3.5" />

@@ -19,15 +19,39 @@ export function useUser(id) {
   });
 }
 
+export function useUsersSummary() {
+  return useQuery({
+    queryKey: [...userMgmtKeys.all, "summary"],
+    queryFn: usersApi.getUserSummary,
+  });
+}
+
+export function useAssignableRoles() {
+  return useQuery({
+    queryKey: [...userMgmtKeys.all, "roles"],
+    queryFn: usersApi.getAssignableRoles,
+  });
+}
+
 function invalidateAll(queryClient) {
   queryClient.invalidateQueries({ queryKey: userMgmtKeys.lists() });
   queryClient.invalidateQueries({ queryKey: userMgmtKeys.details() });
+  queryClient.invalidateQueries({ queryKey: [...userMgmtKeys.all, "summary"] });
+  queryClient.invalidateQueries({ queryKey: [...userMgmtKeys.all, "roles"] });
 }
 
 export function useUpdateUser() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, payload }) => usersApi.updateUser(id, payload),
+    onSuccess: () => invalidateAll(queryClient),
+  });
+}
+
+export function useCreateUser() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: usersApi.createUser,
     onSuccess: () => invalidateAll(queryClient),
   });
 }

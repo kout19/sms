@@ -42,6 +42,8 @@ const login = async ({ email, password }) => {
   const refreshToken = generateRefreshToken({
     sub: user.id,
     role: user.role,
+    schoolId: user.schoolId,
+    tokenVersion: user.refreshTokenVersion,
   });
 
   const updatedUser = await userRepository.updateLastLogin(user.id);
@@ -72,6 +74,9 @@ const refreshToken = async (refreshTokenValue) => {
 
   if (!user || !user.isActive) {
     throw new AppError("User is not authorized", 401);
+  }
+  if (payload.tokenVersion !== undefined && payload.tokenVersion !== user.refreshTokenVersion) {
+    throw new AppError("Session has been revoked", 401);
   }
 
   const accessToken = generateAccessToken({

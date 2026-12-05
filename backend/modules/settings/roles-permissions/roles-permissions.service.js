@@ -8,8 +8,14 @@ const { randomUUID } = require("crypto");
 const initializationPromises = new Map();
 const initializedSchools = new Set();
 
+const assertNotProtectedForSchool = (schoolId, role, isPlatformAdmin = false) => {
+  if (role?.key === "super_admin" && (!isPlatformAdmin || schoolId)) {
+    throw new AppError("Super admin role is platform-level and cannot be managed by a school administrator", 403);
+  }
+};
+
 const ensureSchool = async (schoolId) => {
-  if (!schoolId) throw new AppError("Your account is not assigned to a school", 403);
+  if (!schoolId) return;
   if (!(await repository.findSchoolById(schoolId))) throw new AppError("School not found", 404);
 };
 
@@ -40,13 +46,13 @@ const initializeOnce = async (schoolId) => {
   const task = (async () => {
     await ensureSchool(schoolId);
     await ensureCatalog();
-    const roles = Object.entries(rolePermissions).map(([key, info]) => ({
+    const roles = Object.entries(rolePermissions).filter(([key]) => key !== "super_admin").map(([key, info]) => ({
       key,
       name: info.displayName,
       description: info.description,
     }));
     await repository.syncSystemRoles(schoolId, roles);
-    for (const [key, info] of Object.entries(rolePermissions)) {
+    for (const [key, info] of Object.entries(rolePermissions).filter(([key]) => key !== "super_admin")) {
       const permissionKeys = info.permissions.includes("all")
         ? permissionRows().map((permission) => permission.key)
         : info.permissions.flatMap((permission) => {
@@ -108,7 +114,7 @@ const buildMatrix = (assigned, permissions) => {
 exports.ensureInitialized = async (schoolId) => {
   await ensureSchool(schoolId);
   if (initializedSchools.has(schoolId)) return;
-  const roles = Object.entries(rolePermissions).map(([key, info]) => ({
+  const roles = Object.entries(rolePermissions).filter(([key]) => key !== "super_admin").map(([key, info]) => ({
     key,
     name: info.displayName,
     description: info.description,
@@ -116,7 +122,7 @@ exports.ensureInitialized = async (schoolId) => {
   const permissionKeys = permissionRows().map((permission) => permission.key);
   const state = await repository.getInitializationState(
     schoolId,
-    Object.keys(rolePermissions),
+    Object.keys(rolePermissions).filter((key) => key !== "super_admin"),
     permissionKeys,
   );
   const catalogNeedsMetadataSync =
@@ -146,10 +152,11 @@ exports.listRoles = async (schoolId) => {
   }));
 };
 
-exports.getRole = async (schoolId, roleId) => {
+exports.getRole = async (schoolId, roleId, isPlatformAdmin = false) => {
   await ensureSchool(schoolId);
   const role = await repository.findRole(schoolId, roleId);
   if (!role) throw new AppError("Role not found", 404);
+  assertNotProtectedForSchool(schoolId, role, isPlatformAdmin);
   const permissions = await listCatalog();
   return {
     id: role.id,
@@ -200,20 +207,22 @@ exports.createRole = async (schoolId, payload) => {
   return exports.getRole(schoolId, role.id);
 };
 
-exports.updateRole = async (schoolId, roleId, payload) => {
+exports.updateRole = async (schoolId, roleId, payload, isPlatformAdmin = false) => {
   await ensureSchool(schoolId);
   const value = validation.validateUpdateRole(payload);
   const role = await repository.findRole(schoolId, roleId);
   if (!role) throw new AppError("Role not found", 404);
+  assertNotProtectedForSchool(schoolId, role, isPlatformAdmin);
   if (role.isSystem) throw new AppError("System roles cannot be modified", 403);
   await repository.updateRole(roleId, schoolId, value);
-  return exports.getRole(schoolId, roleId);
+  return exports.getRole(schoolId, roleId, isPlatformAdmin);
 };
 
-exports.deleteRole = async (schoolId, roleId) => {
+exports.deleteRole = async (schoolId, roleId, isPlatformAdmin = false) => {
   await ensureSchool(schoolId);
   const role = await repository.findRole(schoolId, roleId);
   if (!role) throw new AppError("Role not found", 404);
+  assertNotProtectedForSchool(schoolId, role, isPlatformAdmin);
   if (role.isSystem) throw new AppError("System roles cannot be deleted", 403);
   const result = await repository.deleteRole(roleId, schoolId);
   if (result === false) throw new AppError("Cannot delete a role that is assigned to users", 409);
@@ -221,12 +230,12 @@ exports.deleteRole = async (schoolId, roleId) => {
   return { id: roleId };
 };
 
-exports.updatePermissions = async (schoolId, roleId, payload) => {
+exports.updatePermissions = async (schoolId, roleId, payload, isPlatformAdmin = false) => {
   await ensureSchool(schoolId);
   const value = validation.validatePermissions(payload);
   const role = await repository.findRole(schoolId, roleId);
   if (!role) throw new AppError("Role not found", 404);
-  if (role.isSystem) throw new AppError("System role permissions cannot be modified", 403);
+  assertNotProtectedForSchool(schoolId, role, isPlatformAdmin);
   const permissions = await listCatalog();
   const knownKeys = new Set(permissions.map((permission) => permission.key));
   const ids = [];
@@ -236,5 +245,5 @@ exports.updatePermissions = async (schoolId, roleId, payload) => {
     if (!ids.includes(permission.id)) ids.push(permission.id);
   }
   await repository.replaceRolePermissions(role.id, ids);
-  return exports.getRole(schoolId, role.id);
+  return exports.getRole(schoolId, role.id, isPlatformAdmin);
 };

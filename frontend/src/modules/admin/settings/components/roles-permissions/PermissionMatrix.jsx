@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Search, Save, ChevronDown } from "lucide-react";
 import { ACTION_COLUMNS, PERMISSION_CATEGORIES } from "../../utils/roles-permissions/rolePermissionsConstant";
 import { useUpdateRolePermissions } from "../../hooks/roles-permissions/useRoles";
@@ -16,8 +16,9 @@ export default function PermissionMatrix({ role }) {
   const [search, setSearch] = useState("");
   const updatePermissions = useUpdateRolePermissions();
 
-  // Re-sync local draft whenever the selected role changes (switching cards)
-  useEffect(() => setDraft(role.permissions), [role.id]);
+  useEffect(() => {
+    setDraft(role.permissions);
+  }, [role.id, role.permissions]);
 
   const isDirty = JSON.stringify(draft) !== JSON.stringify(role.permissions);
 
@@ -51,7 +52,14 @@ export default function PermissionMatrix({ role }) {
   };
 
   const handleSave = () =>
-    updatePermissions.mutate({ roleId: role.id, permissions: draft });
+    updatePermissions.mutate(
+      { roleId: role.id, permissions: draft },
+      {
+        onSuccess: (updatedRole) => setDraft(updatedRole.permissions),
+        onError: (error) =>
+          window.alert(error?.response?.data?.message || error.message || "Failed to update permissions"),
+      },
+    );
 
   const visibleCategories = PERMISSION_CATEGORIES.filter((cat) =>
     cat.label.toLowerCase().includes(search.toLowerCase()),
@@ -81,7 +89,7 @@ export default function PermissionMatrix({ role }) {
         </div>
         <button
           onClick={handleSave}
-          disabled={role.isSystem || !isDirty || updatePermissions.isPending}
+          disabled={!isDirty || updatePermissions.isPending}
           className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium disabled:opacity-40"
         >
           <Save className="w-3.5 h-3.5" />

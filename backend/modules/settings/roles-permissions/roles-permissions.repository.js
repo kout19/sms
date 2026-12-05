@@ -122,7 +122,11 @@ exports.syncRolePermissionsByKeys = (schoolId, roleKey, permissionKeys) =>
 
 exports.listRoles = async (schoolId) => {
   const roles = await prisma.role.findMany({
-    where: { schoolId, isActive: true },
+    where: {
+      schoolId,
+      isActive: true,
+      ...(schoolId ? { key: { not: "super_admin" } } : {}),
+    },
     include: {
       permissions: {
         include: { permission: true },
@@ -141,7 +145,12 @@ exports.listRoles = async (schoolId) => {
 
 exports.findRole = (schoolId, roleId) =>
   prisma.role.findFirst({
-    where: { id: roleId, schoolId, isActive: true },
+    where: {
+      id: roleId,
+      isActive: true,
+      ...(schoolId ? { schoolId } : {}),
+      ...(schoolId ? {} : { key: "super_admin" }),
+    },
     include: { permissions: { include: { permission: true } } },
   });
 
@@ -172,10 +181,29 @@ exports.listPermissions = () =>
 
 exports.replaceRolePermissions = (roleId, permissionIds) =>
   prisma.$transaction(async (tx) => {
-    await tx.rolePermission.deleteMany({ where: { roleId } });
-    if (permissionIds.length) {
+    const existing = await tx.rolePermission.findMany({
+      where: { roleId },
+      select: { permissionId: true },
+    });
+    const selected = new Set(permissionIds);
+    const removals = existing
+      .map((row) => row.permissionId)
+      .filter((permissionId) => !selected.has(permissionId));
+    const additions = permissionIds.filter(
+      (permissionId) => !existing.some((row) => row.permissionId === permissionId),
+    );
+
+    if (removals.length) {
+      await tx.rolePermission.deleteMany({
+        where: {
+          roleId,
+          permissionId: { in: removals },
+        },
+      });
+    }
+    if (additions.length) {
       await tx.rolePermission.createMany({
-        data: permissionIds.map((permissionId) => ({ roleId, permissionId })),
+        data: additions.map((permissionId) => ({ roleId, permissionId })),
         skipDuplicates: true,
       });
     }

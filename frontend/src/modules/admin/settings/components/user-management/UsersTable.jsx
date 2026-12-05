@@ -20,6 +20,7 @@ import {
   useToggleSuspendUser,
   useResetUserPassword,
   useDeleteUser,
+  useAssignableRoles,
 } from "../../hooks/user-management/useUserManagement";
 
 function formatDate(dateStr) {
@@ -47,6 +48,7 @@ export default function UsersTable({ onView, onEdit }) {
   const toggleSuspend = useToggleSuspendUser();
   const resetPassword = useResetUserPassword();
   const deleteUser = useDeleteUser();
+  const { data: roles = [] } = useAssignableRoles();
 
   return (
     <div className="bg-white rounded-2xl border border-gray-200 shadow-sm">
@@ -73,9 +75,9 @@ export default function UsersTable({ onView, onEdit }) {
           className="px-3 py-2 rounded-lg border border-gray-200 text-sm bg-white"
         >
           <option value="all">All</option>
-          {Object.entries(ROLE_BADGE_STYLES).map(([k, s]) => (
-            <option key={k} value={k}>
-              {s.label}
+          {roles.map((role) => (
+            <option key={role.key} value={role.key}>
+              {role.name}
             </option>
           ))}
         </select>
@@ -118,7 +120,7 @@ export default function UsersTable({ onView, onEdit }) {
                   bg: "bg-gray-100",
                   text: "text-gray-600",
                 };
-                const statusStyle = ACCOUNT_STATUS_STYLES[u.status];
+                const statusStyle = ACCOUNT_STATUS_STYLES[u.status] || ACCOUNT_STATUS_STYLES.inactive;
                 return (
                   <div
                     key={u.id}
@@ -189,16 +191,20 @@ export default function UsersTable({ onView, onEdit }) {
                           {
                             label: "Reset Password",
                             icon: KeyRound,
-                            onClick: () => resetPassword.mutate(u.id),
+                            onClick: () =>
+                              resetPassword.mutate(u.id, {
+                                onSuccess: (result) =>
+                                  window.alert(`Temporary password: ${result.temporaryPassword}`),
+                              }),
                           },
                           {
                             label:
-                              u.status === "suspended"
+                              u.isActive === false
                                 ? "Reactivate"
                                 : "Suspend",
                             icon: Ban,
                             variant:
-                              u.status === "suspended" ? "default" : "danger",
+                              u.isActive === false ? "default" : "danger",
                             onClick: () => toggleSuspend.mutate(u.id),
                           },
                           {

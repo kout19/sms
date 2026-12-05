@@ -18,11 +18,9 @@ export const updateRolePermissions = async (roleId, permissions) => {
     keys.push(...permissions);
   } else if (permissions && typeof permissions === "object") {
     for (const [module, actions] of Object.entries(permissions)) {
-      for (const [action, selected] of Object.entries(actions || {})) {
-        if (selected) {
-          keys.push(action === "view" ? `view:${module}` : `manage:${module}`);
-        }
-      }
+      const selectedActions = Object.entries(actions || {}).filter(([, selected]) => selected);
+      if (selectedActions.some(([action]) => action === "view")) keys.push(`view:${module}`);
+      if (selectedActions.some(([action]) => action !== "view")) keys.push(`manage:${module}`);
     }
   }
   const response = await apiAxios.put(`${BASE}/roles/${encodeURIComponent(roleId)}/permissions`, {

@@ -1,34 +1,32 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Modal from "@shared/components/AttendanceModal";
 import { useCreateRole, useUpdateRoleDetails } from "../../hooks/roles-permissions/useRoles";
 
 export default function RoleFormModal({ role, isOpen, onClose }) {
   const isEditMode = Boolean(role);
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
+  const [name, setName] = useState(role?.name || "");
+  const [description, setDescription] = useState(role?.description || "");
   const createRole = useCreateRole();
   const updateRoleDetails = useUpdateRoleDetails();
 
-  useEffect(() => {
-    if (isOpen) {
-      setName(role?.name || "");
-      setDescription(role?.description || "");
-    }
-  }, [isOpen, role]);
 
   const isSaving = createRole.isPending || updateRoleDetails.isPending;
 
   const handleSave = async () => {
-    if (isEditMode) {
-      await updateRoleDetails.mutateAsync({
-        roleId: role.id,
-        name,
-        description,
-      });
-    } else {
-      await createRole.mutateAsync({ name, description });
+    try {
+      if (isEditMode) {
+        await updateRoleDetails.mutateAsync({
+          roleId: role.id,
+          name,
+          description,
+        });
+      } else {
+        await createRole.mutateAsync({ name, description });
+      }
+      onClose();
+    } catch (error) {
+      window.alert(error?.response?.data?.message || error.message || "Failed to save role");
     }
-    onClose();
   };
 
   return (

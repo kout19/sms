@@ -35,9 +35,10 @@ export default function RolePermissionsSettingsPage() {
         onCreateRole={() => setFormModalRole(null)}
       />
 
-      {activeRole && <PermissionMatrix role={activeRole} />}
+      {activeRole && <PermissionMatrix key={activeRole.id} role={activeRole} />}
 
       <RoleFormModal
+        key={formModalRole?.id || (formModalRole === null ? "create" : "closed")}
         role={formModalRole}
         isOpen={formModalRole !== undefined}
         onClose={() => setFormModalRole(undefined)}
